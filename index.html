@@ -2895,6 +2895,190 @@ body{background:linear-gradient(rgba(10,31,18,.55),rgba(10,31,18,.55)),url(data:
 #sec-dashboard .round-btn-dash{padding:4px 7px;font-size:.68rem}
 }
 </style>
+<!-- FP_GA4_ANALYTICS_V1: replace G-XXXXXXXXXX with your GA4 Measurement ID -->
+<script>
+(function () {
+  'use strict';
+  var GA_ID = 'G-E1VBV16H4F';
+  var CONSENT_KEY = 'fp_analytics_consent_v1';
+  var analyticsReady = false;
+  var analyticsLoading = false;
+  var pendingPage = null;
+
+  function getConsent() {
+    try {
+      var value = localStorage.getItem(CONSENT_KEY);
+      return value === 'granted' || value === 'denied' ? value : null;
+    } catch (e) { return null; }
+  }
+  function hasConsent() { return getConsent() === 'granted'; }
+  function gtag() { window.dataLayer.push(arguments); }
+  function validId() { return /^G-[A-Z0-9]+$/.test(GA_ID); }
+
+  function loadAnalytics() {
+    if (analyticsReady || analyticsLoading || !hasConsent() || !validId()) return;
+    analyticsLoading = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = gtag;
+    gtag('consent', 'default', {
+      analytics_storage: 'denied', ad_storage: 'denied',
+      ad_user_data: 'denied', ad_personalization: 'denied',
+      functionality_storage: 'granted', security_storage: 'granted'
+    });
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
+    script.onload = function () {
+      analyticsLoading = false;
+      analyticsReady = true;
+      gtag('js', new Date());
+      gtag('consent', 'update', { analytics_storage: hasConsent() ? 'granted' : 'denied' });
+      gtag('config', GA_ID, { send_page_view: false, anonymize_ip: true });
+      if (hasConsent()) sendPageView(pendingPage || 'home');
+      pendingPage = null;
+    };
+    script.onerror = function () { analyticsLoading = false; };
+    document.head.appendChild(script);
+  }
+
+  function sendPageView(section) {
+    if (!hasConsent()) return;
+    if (!analyticsReady || typeof window.gtag !== 'function') { pendingPage = section; return; }
+    var safeSection = String(section || 'home').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60) || 'home';
+    window.gtag('event', 'page_view', {
+      page_title: document.title + ' — ' + safeSection,
+      page_location: location.origin + location.pathname + '#section/' + safeSection,
+      page_path: location.pathname + '#section/' + safeSection
+    });
+    window.gtag('event', 'app_section_view', { section_name: safeSection });
+  }
+
+  function trackInteraction(el) {
+    if (!hasConsent() || !analyticsReady || typeof window.gtag !== 'function') return;
+    var section = el.closest('.section');
+    var sectionName = section && section.id ? section.id.replace(/^sec-/, '') : 'global';
+    var id = (el.id || el.getAttribute('data-track') || el.getAttribute('aria-label') || el.tagName || 'element').toString().slice(0, 80);
+    var kind = el.matches('a') ? 'link' : (el.matches('button') ? 'button' : 'control');
+    window.gtag('event', 'app_interaction', {
+      section_name: sectionName, element_id: id, element_type: kind
+    });
+  }
+
+  function saveConsent(choice) {
+    try { localStorage.setItem(CONSENT_KEY, choice); } catch (e) {}
+    if (choice === 'granted') {
+      if (analyticsReady && typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', { analytics_storage: 'granted' });
+        sendPageView('consent_granted');
+      } else {
+        pendingPage = 'home';
+        loadAnalytics();
+      }
+    } else {
+      pendingPage = null;
+      if (analyticsReady && typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', { analytics_storage: 'denied' });
+      }
+      // Remove GA cookies previously created on this site where the browser permits it.
+      document.cookie.split(';').forEach(function (part) {
+        var name = part.split('=')[0].trim();
+        if (name === '_ga' || name.indexOf('_ga_') === 0) {
+          document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax';
+          document.cookie = name + '=; Max-Age=0; path=/; domain=' + location.hostname + '; SameSite=Lax';
+        }
+      });
+    }
+  }
+
+  function closeConsentNotice() {
+    var old = document.getElementById('fpAnalyticsConsent');
+    if (old) old.remove();
+  }
+
+  function showConsentNotice() {
+    closeConsentNotice();
+    var current = getConsent();
+    var wrap = document.createElement('div');
+    wrap.id = 'fpAnalyticsConsent';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'fpAnalyticsTitle');
+    wrap.innerHTML = '<div class="fp-analytics-box">' +
+      '<div class="fp-analytics-title" id="fpAnalyticsTitle">📊 Настройки аналитики Football PRO</div>' +
+      '<p>С твоего разрешения Google Analytics будет собирать статистику посещений и использования разделов, а также технические сведения о браузере и устройстве. Содержимое профиля, дневника, тренировок и текст, который ты вводишь, в события аналитики не передаются. Аналитика не включается без согласия.</p>' +
+      (current ? '<p class="fp-analytics-current">Текущий выбор: <strong>' + (current === 'granted' ? 'разрешена' : 'отклонена') + '</strong>. Его можно изменить в любой момент.</p>' : '') +
+      '<div class="fp-analytics-actions"><button type="button" data-consent="yes">Разрешить аналитику</button><button type="button" data-consent="no">' + (current === 'denied' ? 'Оставить выключенной' : 'Не разрешать') + '</button></div>' +
+      '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Как Google обрабатывает данные</a>' +
+      '<button type="button" class="fp-analytics-close" data-consent="close" aria-label="Закрыть настройки">Закрыть</button>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-consent]');
+      if (!btn) return;
+      var action = btn.getAttribute('data-consent');
+      if (action === 'close') { closeConsentNotice(); return; }
+      saveConsent(action === 'yes' ? 'granted' : 'denied');
+      closeConsentNotice();
+    });
+    var first = wrap.querySelector('button[data-consent="yes"]');
+    if (first) first.focus();
+  }
+
+  window.fpAnalyticsPageView = sendPageView;
+  window.fpAnalyticsTrack = trackInteraction;
+  window.fpAnalyticsConsent = hasConsent;
+  window.fpAnalyticsConsentStatus = getConsent;
+  window.fpShowAnalyticsConsent = showConsentNotice;
+  window.fpSetAnalyticsConsent = saveConsent;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var consent = getConsent();
+    if (consent === 'granted') loadAnalytics();
+    else if (consent === null) showConsentNotice();
+
+    var drawerFooter = document.querySelector('.drawer-footer');
+    if (drawerFooter && !document.getElementById('fpAnalyticsSettings')) {
+      var settings = document.createElement('button');
+      settings.id = 'fpAnalyticsSettings';
+      settings.type = 'button';
+      settings.textContent = 'Настройки конфиденциальности';
+      settings.addEventListener('click', showConsentNotice);
+      drawerFooter.appendChild(settings);
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    var target = e.target.closest('button, a, [role="button"], .nav-item, .drawer-item, .qa-btn');
+    if (target) trackInteraction(target);
+  }, true);
+  document.addEventListener('submit', function (e) {
+    if (!hasConsent() || !analyticsReady || typeof window.gtag !== 'function') return;
+    var form = e.target;
+    var section = form.closest('.section');
+    window.gtag('event', 'form_submit', {
+      form_id: (form.id || 'form').slice(0, 80),
+      section_name: section && section.id ? section.id.replace(/^sec-/, '') : 'global'
+    });
+  }, true);
+})();
+</script>
+<style id="fp-analytics-consent-style">
+#fpAnalyticsConsent{position:fixed;inset:0;padding:16px;z-index:20000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);font-family:Montserrat,sans-serif}
+#fpAnalyticsConsent .fp-analytics-box{width:100%;max-width:560px;max-height:min(85vh,620px);overflow:auto;padding:18px;border:1px solid rgba(0,230,118,.3);border-radius:18px;background:#122b1a;color:#e8f5e9;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#fpAnalyticsConsent .fp-analytics-title{font-size:15px;font-weight:800;margin-bottom:9px;color:#00e676}
+#fpAnalyticsConsent p{font-size:12px;line-height:1.6;color:#d4e8d7;margin:0 0 12px}
+#fpAnalyticsConsent .fp-analytics-current{padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.06)}
+#fpAnalyticsConsent .fp-analytics-actions{display:flex;gap:8px;margin:14px 0 10px}
+#fpAnalyticsConsent button{min-height:44px;border-radius:10px;border:1px solid #00e676;padding:9px 12px;font:700 12px Montserrat,sans-serif;cursor:pointer}
+#fpAnalyticsConsent .fp-analytics-actions button{flex:1}
+#fpAnalyticsConsent button[data-consent="yes"]{background:#00e676;color:#0a1f12}
+#fpAnalyticsConsent button[data-consent="no"]{background:transparent;color:#e8f5e9}
+#fpAnalyticsConsent a{font-size:11px;color:#81c784}
+#fpAnalyticsConsent .fp-analytics-close{display:block;width:100%;margin-top:12px;border-color:rgba(255,255,255,.2);background:transparent;color:#d4e8d7}
+#fpAnalyticsSettings{display:block;margin:8px auto 0;padding:7px 10px;border:1px solid rgba(0,230,118,.25);border-radius:8px;background:transparent;color:#81c784;font:600 10px Montserrat,sans-serif;cursor:pointer}
+@media(max-width:480px){#fpAnalyticsConsent{padding:10px}#fpAnalyticsConsent .fp-analytics-box{padding:15px}#fpAnalyticsConsent .fp-analytics-actions{flex-direction:column}}
+</style>
+
 </head>
 <body>
 <div class="bg-pattern"></div>
@@ -10971,5 +11155,45 @@ function switchDashSource() {
   }
 })();
 </script>
+
+<!-- FP_GA4_ANALYTICS_V1: single-page app navigation tracking -->
+<script>
+(function () {
+  'use strict';
+  function record(name) {
+    if (window.fpAnalyticsConsent && window.fpAnalyticsConsent() && window.fpAnalyticsPageView) {
+      window.fpAnalyticsPageView(name || 'home');
+    }
+  }
+  if (typeof window.showSection === 'function') {
+    var originalShowSection = window.showSection;
+    window.showSection = function (name) {
+      var result = originalShowSection.apply(this, arguments);
+      record(name);
+      return result;
+    };
+  }
+  if (typeof window.showSectionNF === 'function') {
+    var originalShowSectionNF = window.showSectionNF;
+    window.showSectionNF = function (name) {
+      var result = originalShowSectionNF.apply(this, arguments);
+      record('nf_' + name);
+      return result;
+    };
+  }
+  if (typeof window.openNF === 'function') {
+    var originalOpenNF = window.openNF;
+    window.openNF = function (name) {
+      var result = originalOpenNF.apply(this, arguments);
+      record('nf_' + name);
+      return result;
+    };
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    if (window.fpAnalyticsConsent && window.fpAnalyticsConsent()) record('home');
+  });
+})();
+</script>
+
 </body>
 </html>
