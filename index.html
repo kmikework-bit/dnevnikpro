@@ -2895,190 +2895,6 @@ body{background:linear-gradient(rgba(10,31,18,.55),rgba(10,31,18,.55)),url(data:
 #sec-dashboard .round-btn-dash{padding:4px 7px;font-size:.68rem}
 }
 </style>
-<!-- FP_GA4_ANALYTICS_V1: replace G-XXXXXXXXXX with your GA4 Measurement ID -->
-<script>
-(function () {
-  'use strict';
-  var GA_ID = 'G-E1VBV16H4F';
-  var CONSENT_KEY = 'fp_analytics_consent_v1';
-  var analyticsReady = false;
-  var analyticsLoading = false;
-  var pendingPage = null;
-
-  function getConsent() {
-    try {
-      var value = localStorage.getItem(CONSENT_KEY);
-      return value === 'granted' || value === 'denied' ? value : null;
-    } catch (e) { return null; }
-  }
-  function hasConsent() { return getConsent() === 'granted'; }
-  function gtag() { window.dataLayer.push(arguments); }
-  function validId() { return /^G-[A-Z0-9]+$/.test(GA_ID); }
-
-  function loadAnalytics() {
-    if (analyticsReady || analyticsLoading || !hasConsent() || !validId()) return;
-    analyticsLoading = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = gtag;
-    gtag('consent', 'default', {
-      analytics_storage: 'denied', ad_storage: 'denied',
-      ad_user_data: 'denied', ad_personalization: 'denied',
-      functionality_storage: 'granted', security_storage: 'granted'
-    });
-    var script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
-    script.onload = function () {
-      analyticsLoading = false;
-      analyticsReady = true;
-      gtag('js', new Date());
-      gtag('consent', 'update', { analytics_storage: hasConsent() ? 'granted' : 'denied' });
-      gtag('config', GA_ID, { send_page_view: false, anonymize_ip: true });
-      if (hasConsent()) sendPageView(pendingPage || 'home');
-      pendingPage = null;
-    };
-    script.onerror = function () { analyticsLoading = false; };
-    document.head.appendChild(script);
-  }
-
-  function sendPageView(section) {
-    if (!hasConsent()) return;
-    if (!analyticsReady || typeof window.gtag !== 'function') { pendingPage = section; return; }
-    var safeSection = String(section || 'home').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60) || 'home';
-    window.gtag('event', 'page_view', {
-      page_title: document.title + ' — ' + safeSection,
-      page_location: location.origin + location.pathname + '#section/' + safeSection,
-      page_path: location.pathname + '#section/' + safeSection
-    });
-    window.gtag('event', 'app_section_view', { section_name: safeSection });
-  }
-
-  function trackInteraction(el) {
-    if (!hasConsent() || !analyticsReady || typeof window.gtag !== 'function') return;
-    var section = el.closest('.section');
-    var sectionName = section && section.id ? section.id.replace(/^sec-/, '') : 'global';
-    var id = (el.id || el.getAttribute('data-track') || el.getAttribute('aria-label') || el.tagName || 'element').toString().slice(0, 80);
-    var kind = el.matches('a') ? 'link' : (el.matches('button') ? 'button' : 'control');
-    window.gtag('event', 'app_interaction', {
-      section_name: sectionName, element_id: id, element_type: kind
-    });
-  }
-
-  function saveConsent(choice) {
-    try { localStorage.setItem(CONSENT_KEY, choice); } catch (e) {}
-    if (choice === 'granted') {
-      if (analyticsReady && typeof window.gtag === 'function') {
-        window.gtag('consent', 'update', { analytics_storage: 'granted' });
-        sendPageView('consent_granted');
-      } else {
-        pendingPage = 'home';
-        loadAnalytics();
-      }
-    } else {
-      pendingPage = null;
-      if (analyticsReady && typeof window.gtag === 'function') {
-        window.gtag('consent', 'update', { analytics_storage: 'denied' });
-      }
-      // Remove GA cookies previously created on this site where the browser permits it.
-      document.cookie.split(';').forEach(function (part) {
-        var name = part.split('=')[0].trim();
-        if (name === '_ga' || name.indexOf('_ga_') === 0) {
-          document.cookie = name + '=; Max-Age=0; path=/; SameSite=Lax';
-          document.cookie = name + '=; Max-Age=0; path=/; domain=' + location.hostname + '; SameSite=Lax';
-        }
-      });
-    }
-  }
-
-  function closeConsentNotice() {
-    var old = document.getElementById('fpAnalyticsConsent');
-    if (old) old.remove();
-  }
-
-  function showConsentNotice() {
-    closeConsentNotice();
-    var current = getConsent();
-    var wrap = document.createElement('div');
-    wrap.id = 'fpAnalyticsConsent';
-    wrap.setAttribute('role', 'dialog');
-    wrap.setAttribute('aria-modal', 'true');
-    wrap.setAttribute('aria-labelledby', 'fpAnalyticsTitle');
-    wrap.innerHTML = '<div class="fp-analytics-box">' +
-      '<div class="fp-analytics-title" id="fpAnalyticsTitle">📊 Настройки аналитики Football PRO</div>' +
-      '<p>С твоего разрешения Google Analytics будет собирать статистику посещений и использования разделов, а также технические сведения о браузере и устройстве. Содержимое профиля, дневника, тренировок и текст, который ты вводишь, в события аналитики не передаются. Аналитика не включается без согласия.</p>' +
-      (current ? '<p class="fp-analytics-current">Текущий выбор: <strong>' + (current === 'granted' ? 'разрешена' : 'отклонена') + '</strong>. Его можно изменить в любой момент.</p>' : '') +
-      '<div class="fp-analytics-actions"><button type="button" data-consent="yes">Разрешить аналитику</button><button type="button" data-consent="no">' + (current === 'denied' ? 'Оставить выключенной' : 'Не разрешать') + '</button></div>' +
-      '<a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Как Google обрабатывает данные</a>' +
-      '<button type="button" class="fp-analytics-close" data-consent="close" aria-label="Закрыть настройки">Закрыть</button>' +
-      '</div>';
-    document.body.appendChild(wrap);
-    wrap.addEventListener('click', function (e) {
-      var btn = e.target.closest('button[data-consent]');
-      if (!btn) return;
-      var action = btn.getAttribute('data-consent');
-      if (action === 'close') { closeConsentNotice(); return; }
-      saveConsent(action === 'yes' ? 'granted' : 'denied');
-      closeConsentNotice();
-    });
-    var first = wrap.querySelector('button[data-consent="yes"]');
-    if (first) first.focus();
-  }
-
-  window.fpAnalyticsPageView = sendPageView;
-  window.fpAnalyticsTrack = trackInteraction;
-  window.fpAnalyticsConsent = hasConsent;
-  window.fpAnalyticsConsentStatus = getConsent;
-  window.fpShowAnalyticsConsent = showConsentNotice;
-  window.fpSetAnalyticsConsent = saveConsent;
-
-  document.addEventListener('DOMContentLoaded', function () {
-    var consent = getConsent();
-    if (consent === 'granted') loadAnalytics();
-    else if (consent === null) showConsentNotice();
-
-    var drawerFooter = document.querySelector('.drawer-footer');
-    if (drawerFooter && !document.getElementById('fpAnalyticsSettings')) {
-      var settings = document.createElement('button');
-      settings.id = 'fpAnalyticsSettings';
-      settings.type = 'button';
-      settings.textContent = 'Настройки конфиденциальности';
-      settings.addEventListener('click', showConsentNotice);
-      drawerFooter.appendChild(settings);
-    }
-  });
-
-  document.addEventListener('click', function (e) {
-    var target = e.target.closest('button, a, [role="button"], .nav-item, .drawer-item, .qa-btn');
-    if (target) trackInteraction(target);
-  }, true);
-  document.addEventListener('submit', function (e) {
-    if (!hasConsent() || !analyticsReady || typeof window.gtag !== 'function') return;
-    var form = e.target;
-    var section = form.closest('.section');
-    window.gtag('event', 'form_submit', {
-      form_id: (form.id || 'form').slice(0, 80),
-      section_name: section && section.id ? section.id.replace(/^sec-/, '') : 'global'
-    });
-  }, true);
-})();
-</script>
-<style id="fp-analytics-consent-style">
-#fpAnalyticsConsent{position:fixed;inset:0;padding:16px;z-index:20000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);font-family:Montserrat,sans-serif}
-#fpAnalyticsConsent .fp-analytics-box{width:100%;max-width:560px;max-height:min(85vh,620px);overflow:auto;padding:18px;border:1px solid rgba(0,230,118,.3);border-radius:18px;background:#122b1a;color:#e8f5e9;box-shadow:0 12px 40px rgba(0,0,0,.5)}
-#fpAnalyticsConsent .fp-analytics-title{font-size:15px;font-weight:800;margin-bottom:9px;color:#00e676}
-#fpAnalyticsConsent p{font-size:12px;line-height:1.6;color:#d4e8d7;margin:0 0 12px}
-#fpAnalyticsConsent .fp-analytics-current{padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.06)}
-#fpAnalyticsConsent .fp-analytics-actions{display:flex;gap:8px;margin:14px 0 10px}
-#fpAnalyticsConsent button{min-height:44px;border-radius:10px;border:1px solid #00e676;padding:9px 12px;font:700 12px Montserrat,sans-serif;cursor:pointer}
-#fpAnalyticsConsent .fp-analytics-actions button{flex:1}
-#fpAnalyticsConsent button[data-consent="yes"]{background:#00e676;color:#0a1f12}
-#fpAnalyticsConsent button[data-consent="no"]{background:transparent;color:#e8f5e9}
-#fpAnalyticsConsent a{font-size:11px;color:#81c784}
-#fpAnalyticsConsent .fp-analytics-close{display:block;width:100%;margin-top:12px;border-color:rgba(255,255,255,.2);background:transparent;color:#d4e8d7}
-#fpAnalyticsSettings{display:block;margin:8px auto 0;padding:7px 10px;border:1px solid rgba(0,230,118,.25);border-radius:8px;background:transparent;color:#81c784;font:600 10px Montserrat,sans-serif;cursor:pointer}
-@media(max-width:480px){#fpAnalyticsConsent{padding:10px}#fpAnalyticsConsent .fp-analytics-box{padding:15px}#fpAnalyticsConsent .fp-analytics-actions{flex-direction:column}}
-</style>
-
 </head>
 <body>
 <div class="bg-pattern"></div>
@@ -3166,22 +2982,6 @@ body{background:linear-gradient(rgba(10,31,18,.55),rgba(10,31,18,.55)),url(data:
           В субботу и воскресенье -- не менее <strong>2 часов</strong> на домашние задания, подготовку докладов и проектных работ.
           
         </div>
-  </div>
-  <div class="card">
-    <div class="card-title"><i class="fas fa-bell"></i> Напоминания</div>
-    <div class="hint">Напоминания приходят, пока приложение открыто.</div>
-    <div class="notif-row">
-      <span>⏰ Ежедневная зарядка (07:00)</span>
-      <div class="switch on" onclick="toggleSwitch(this)"></div>
-    </div>
-    <div class="notif-row">
-      <span>💪 ОФП в четверг (16:00)</span>
-      <div class="switch on" onclick="toggleSwitch(this)"></div>
-    </div>
-    <div class="notif-row">
-      <span>📚 Чтение книг</span>
-      <div class="switch" onclick="toggleSwitch(this)"></div>
-    </div>
   </div>
   <div class="motivation">
     «Дисциплина -- это мост между целями и достижениями. Талант без дисциплины -- просто потенциал. Успех приходит к тем, кто делает то, что другие не хотят делать каждый день.»
@@ -6529,7 +6329,7 @@ function openNF(id){
                        t.weaknesses.toLowerCase().includes(searchTerm);
             });
 
-            filtered.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            filtered.sort(function(a, b) { return (new Date(b.date) - new Date(a.date)) || (b.id - a.id); });
 
             var totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
             if (trainPage > totalPages) trainPage = Math.max(1, totalPages);
@@ -6581,7 +6381,7 @@ function openNF(id){
                        g.tasks.some(function(task) { return task.toLowerCase().includes(searchTerm); });
             });
 
-            filtered.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            filtered.sort(function(a, b) { return (new Date(b.date) - new Date(a.date)) || (b.id - a.id); });
 
             var totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
             if (gamePage > totalPages) gamePage = Math.max(1, totalPages);
@@ -11155,45 +10955,289 @@ function switchDashSource() {
   }
 })();
 </script>
-
-<!-- FP_GA4_ANALYTICS_V1: single-page app navigation tracking -->
+<!-- fp-quick: заполнение по возрасту -->
+<style>
+.section.qk-on>:not(.qk):not(.qk-keep){display:none!important}
+.qk{background:#13291c;border:1px solid #1f5c38;border-radius:18px;padding:16px!important;margin-bottom:14px!important;color:#e8f5ec}
+.qk h3{margin:0 0 6px;font-size:19px;color:#00e676}.qk h4{margin:16px 0 8px!important;font-size:16px}
+.qk .r{display:flex;flex-wrap:wrap;gap:8px}
+.qk button{min-height:48px;padding:8px 14px!important;border-radius:14px;border:2px solid #2b6b45;background:#1b3a28;color:#e8f5ec;font:600 16px inherit;font-family:inherit;cursor:pointer}
+.qk button.on{background:#00e676;border-color:#00e676;color:#06200f}
+.qk .face{flex:1;font-size:32px;min-height:68px}.qk .face small{display:block;font-size:13px}
+.qk .n{display:flex;align-items:center;justify-content:space-between;margin:8px 0;font-size:16px}
+.qk .n b{display:inline-block;min-width:36px;text-align:center;font-size:20px}.qk .n button{min-width:52px}
+.qk input{width:100%;box-sizing:border-box;min-height:48px;border-radius:12px;border:2px solid #2b6b45;background:#0f2217;color:#fff;padding:10px;font-size:16px}
+.qk .save{width:100%;margin-top:18px!important;background:#ffd740;border-color:#ffd740;color:#1b1b00;font-size:18px}
+.qk .link{background:none;border:0;text-decoration:underline;width:100%;margin-top:6px;font-size:14px}
+.qk .err{color:#ffd740;margin-top:8px;min-height:1em}
+</style>
 <script>
-(function () {
-  'use strict';
-  function record(name) {
-    if (window.fpAnalyticsConsent && window.fpAnalyticsConsent() && window.fpAnalyticsPageView) {
-      window.fpAnalyticsPageView(name || 'home');
+(function(){
+var $=function(i){return document.getElementById(i)};
+var prof=function(){try{return JSON.parse(localStorage.getItem('fp_profile')||'{}')}catch(e){return{}}};
+var GOT=['⚽ Пас','🎯 Удар','🌀 Обводка','🛡️ Отбор','🏃 Бегал много','👂 Слушал тренера','🤝 Помогал команде'];
+var IMP=['Пас','Удар','Слабая нога','Приём мяча','Обводка','Отбор','Внимание','Скорость'];
+var GOAL=['Точный пас','Бить слабой ногой','Смотреть по сторонам','Не терять мяч','Подсказывать партнёрам','Отбирать мяч'];
+var full={};
+function chips(k,list){return '<div class="r" data-g="'+k+'">'+list.map(function(x){return '<button type="button" data-v="'+x+'">'+x+'</button>'}).join('')+'</div>'}
+function counter(k,label){return '<div class="n"><span>'+label+'</span><span><button type="button" data-n="'+k+'" data-d="-1">−</button><b data-c="'+k+'">0</b><button type="button" data-n="'+k+'" data-d="1">+</button></span></div>'}
+function build(kind){
+  var sec=$(kind==='t'?'training':'games'), hist=$(kind==='t'?'trainingHistory':'gamesHistory');
+  if(!sec||!hist)return;
+  var box=sec.querySelector(':scope>.qk');
+  if(!box){box=document.createElement('div');box.className='qk';sec.insertBefore(box,sec.firstChild)}
+  Array.prototype.forEach.call(sec.children,function(c){c.classList.toggle('qk-keep',c.contains(hist))});
+  var age=prof().age; if(box.dataset.age!==(age||'')){delete full[kind];box.dataset.age=age||''}
+  var isFull=age==='13-15'||!!full[kind];
+  sec.classList.toggle('qk-on',!isFull);
+  var S={mood:0,goal:[],got:[],imp:[],goals:0,pass:0,tackle:0};
+  var title=kind==='t'?'⚽ Как прошла тренировка?':'🏆 Как прошла игра?';
+  var h='';
+  if(!age) h='<h3>Сколько тебе лет?</h3><div class="r">'+['7-9','10-12','13-15'].map(function(a){return '<button type="button" data-age="'+a+'">'+a+' лет</button>'}).join('')+'</div>';
+  else if(age==='13-15') h='';
+  else if(isFull) h='<button type="button" class="link" data-mode="0">⚡ Быстрая запись</button>';
+  else{
+    var mid=age!=='7-9';
+    h='<h3>'+title+'</h3><div class="r">'+[[3,'😟','трудно'],[7,'🙂','хорошо'],[10,'🤩','супер']].map(function(m){return '<button type="button" class="face" data-m="'+m[0]+'">'+m[1]+'<small>'+m[2]+'</small></button>'}).join('')+'</div>';
+    if(mid) h+='<h4>Какая была цель?</h4>'+chips('goal',GOAL);
+    if(kind==='g'){
+      h+=counter('goals','⚽ Забил')+counter('pass','🅰️ Голевые пасы')+counter('tackle','🛡️ Отобрал мяч');
+      if(mid) h+='<h4>Сколько минут играл?</h4><input type="number" inputmode="numeric" min="0" max="120" data-min>';
     }
+    h+='<h4>Что получилось?</h4>'+chips('got',GOT)+'<h4>Что потренируем?</h4>'+chips('imp',IMP);
+    if(mid) h+='<h4>Своими словами (по желанию)</h4><input type="text" maxlength="200" data-txt>';
+    h+='<div class="err" role="alert"></div><button type="button" class="save">Сохранить ✅</button><button type="button" class="link" data-mode="1">Подробнее: полная форма</button>';
   }
-  if (typeof window.showSection === 'function') {
-    var originalShowSection = window.showSection;
-    window.showSection = function (name) {
-      var result = originalShowSection.apply(this, arguments);
-      record(name);
-      return result;
-    };
+  box.innerHTML=h;box.style.display=h?'':'none';
+  box.onclick=function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    var d=b.dataset;
+    if(d.age){var p=prof();p.age=d.age;localStorage.setItem('fp_profile',JSON.stringify(p));if($('pAge'))$('pAge').value=d.age;full={};build('t');build('g');return}
+    if(d.mode){if(d.mode==='0'&&window.cancelEdit&&$(kind==='t'?'cancelEditBtn':'cancelGameEditBtn').style.display!=='none')cancelEdit();full[kind]=d.mode==='1';build(kind);return}
+    if(d.m){S.mood=+d.m;box.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('on',x===b)});return}
+    if(d.n){S[d.n]=Math.max(0,Math.min(20,S[d.n]+ +d.d));box.querySelector('[data-c="'+d.n+'"]').textContent=S[d.n];return}
+    if(d.v){var g=b.parentNode.dataset.g;
+      if(g==='goal'){S.goal=[d.v];b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
+      else{b.classList.toggle('on');var i=S[g].indexOf(d.v);i<0?S[g].push(d.v):S[g].splice(i,1)}
+      return}
+    if(b.classList.contains('save'))save(kind,box,S,age);
+  };
+}
+function save(kind,box,S,age){
+  var err=box.querySelector('.err');
+  var miss=!S.mood?'Выбери смайлик':(age!=='7-9'&&!S.goal.length)?'Выбери цель':!S.got.length?'Отметь, что получилось':!S.imp.length?'Отметь, что потренируем':'';
+  if(miss){err.textContent=miss;return}
+  var txt=(box.querySelector('[data-txt]')||{}).value||'', min=(box.querySelector('[data-min]')||{}).value||'';
+  var goal=S.goal[0]||'Стараться и получать удовольствие';
+  var got=S.got.join(', '), imp=S.imp.join(', ')+(txt?'. '+txt:'');
+  if(window.cancelEdit&&editingType)cancelEdit();
+  var key=kind==='t'?'trainings':'games', count=function(){return JSON.parse(localStorage.getItem(key)||'[]').length}, before=count();
+  try{
+  repair();
+  if(kind==='t'){
+    trainPage=1;resetTrainingForm();
+    $('task1').value=goal;$('strengths').value=got;$('weaknesses').value=imp;
+    ['preState','postState','totalRate'].forEach(function(k){setRating(k,S.mood)});
+    saveTraining();
+  }else{
+    gamePage=1;resetGameForm();
+    $('gameTask1').value=goal;$('gameMinutes').value=min;
+    $('gameSuccess').value=got+'. Голы: '+S.goals+', голевые пасы: '+S.pass+', отборы: '+S.tackle;
+    $('gameImprove').value=imp;
+    ['preNerves','gameEnjoy','gameTotal'].forEach(function(k){setRating(k,S.mood)});
+    saveGame();
   }
-  if (typeof window.showSectionNF === 'function') {
-    var originalShowSectionNF = window.showSectionNF;
-    window.showSectionNF = function (name) {
-      var result = originalShowSectionNF.apply(this, arguments);
-      record('nf_' + name);
-      return result;
-    };
+  if(count()>before){
+    var list=kind==='t'?trainings:games, r=list[list.length-1];
+    mark(kind,r,{age:age,mood:S.mood,goal:S.goal[0]||'',got:got,imp:S.imp.join(', '),txt:txt,min:min,goals:S.goals,pass:S.pass,tackle:S.tackle});
+    localStorage.setItem(key,JSON.stringify(list));renderHistory();
   }
-  if (typeof window.openNF === 'function') {
-    var originalOpenNF = window.openNF;
-    window.openNF = function (name) {
-      var result = originalOpenNF.apply(this, arguments);
-      record('nf_' + name);
-      return result;
-    };
-  }
-  document.addEventListener('DOMContentLoaded', function () {
-    if (window.fpAnalyticsConsent && window.fpAnalyticsConsent()) record('home');
+  }catch(e){console.error(e)}
+  if(count()>before){build(kind);var m=$(kind==='t'?'training':'games').querySelector(':scope>.qk .err');if(m){m.textContent='✅ Сохранено! Запись первой в истории ниже.';m.scrollIntoView({block:'center'})}}
+  else err.textContent='⚠️ Не удалось сохранить. Проверь, не открыт ли файл в режиме просмотра или инкогнито.';
+}
+var FACE={3:'😟 трудно',7:'🙂 хорошо',10:'🤩 супер'};
+function mark(kind,r,q){
+  r.q=q; if(!q.goal)r.tasks[0]='';
+  if(kind==='t')delete r.skills; else{delete r.tacticSkills;delete r.physicSkills}
+}
+/* записи, сделанные прежней версией быстрой формы */
+function migrate(){
+  var def='Стараться и получать удовольствие', five=function(a){return !a||a.every(function(v){return v===5})}, ch=false;
+  trainings.forEach(function(r){var t=r.tasks||[];
+    if(r.q||r.time||r.weight||(r.phases||[]).join('')||t.slice(1).join('')||!(t[0]===def||GOAL.indexOf(t[0])>-1)||r.preState!==r.totalRate||r.postState!==r.totalRate||!five(r.skills))return;
+    mark('t',r,{mood:r.totalRate,goal:t[0]===def?'':t[0],got:r.strengths,imp:r.weaknesses});ch=true});
+  games.forEach(function(r){var m=/^(.*)\. Голы: (\d+), голевые пасы: (\d+), отборы: (\d+)$/.exec(r.success||'');
+    if(r.q||!m||!five(r.tacticSkills)||!five(r.physicSkills))return; var g=(r.tasks||[])[0];
+    mark('g',r,{mood:r.totalRate,goal:g===def?'':g,got:m[1],imp:r.improve,goals:+m[2],pass:+m[3],tackle:+m[4],min:r.minutes});ch=true});
+  if(ch){localStorage.setItem('trainings',JSON.stringify(trainings));localStorage.setItem('games',JSON.stringify(games))}
+}
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function sect(h,v){return v?'<div class="view-section"><h4>'+h+'</h4><p>'+esc(v)+'</p></div>':''}
+[['viewTraining','t'],['viewGame','g']].forEach(function(a){var f=window[a[0]];window[a[0]]=function(id){
+  var k=a[1], r=(k==='t'?trainings:games).find(function(x){return x.id===id}); if(!r)return;
+  if(!r.q)return f.apply(this,arguments);
+  if(k==='t')fill(r);
+  f.call(this,r.id);
+  var q=r.q, h=sect('Дата',new Date(r.date).toLocaleDateString('ru-RU'))+sect('Настроение',FACE[q.mood]);
+  if(k==='g')h+=sect('Моя игра','Голы: '+(q.goals||0)+', голевые пасы: '+(q.pass||0)+', отборы: '+(q.tackle||0))+sect('Минуты',q.min);
+  h+=sect('Цель',q.goal)+sect('Что получилось',q.got)+sect('Что потренируем',q.imp)+sect('Своими словами',q.txt);
+  $('viewModalBody').innerHTML=h;
+}});
+function fill(r){r.skills=[];setTimeout(function(){delete r.skills})}
+[['renderTrainingHistory','trainingHistory','viewTraining','t'],['renderGamesHistory','gamesHistory','viewGame','g']].forEach(function(a){var f=window[a[0]];window[a[0]]=function(){
+  f.apply(this,arguments);
+  (a[3]==='t'?trainings:games).forEach(function(r){if(!r.q)return;
+    var b=$(a[1]).querySelector('[onclick="'+a[2]+'('+r.id+')"]'); if(!b)return;
+    var st=b.closest('.history-item').querySelector('.history-stats'); var dt=b.closest('.history-item').querySelector('.history-title'); if(dt&&a[3]==='g')dt.textContent='Игра'+(r.q.min?' | '+r.q.min+' мин':'');
+    if(st)st.innerHTML='<span>'+FACE[r.q.mood]+'</span>'+(a[3]==='g'?'<span>⚽ '+(r.q.goals||0)+'</span>':'');
   });
+}});
+function repair(){
+  [[trainings,['strengths','weaknesses'],['tasks','phases','skills']],[games,['success','improve'],['tasks','tacticSkills','physicSkills']]].forEach(function(g){g[0].forEach(function(r){if(r.q)return;g[1].forEach(function(f){if(typeof r[f]!=='string')r[f]=''});g[2].forEach(function(f){if(!Array.isArray(r[f]))r[f]=[]});if(typeof r.date!=='string')r.date=''})})
+}
+['editTraining','editGame'].forEach(function(n){var f=window[n];if(!f)return;window[n]=function(id){var k=n==='editGame'?'g':'t';full[k]=true;build(k);return f.apply(this,arguments)}});
+var ss=window.showSection;
+if(ss)window.showSection=function(){var r=ss.apply(this,arguments);build('t');build('g');return r};
+try{migrate();repair();renderHistory()}catch(e){console.error(e)}
+build('t');build('g');
 })();
 </script>
-
+<!-- fp-card: карточка игрока -->
+<style>
+.pc{border-radius:20px;padding:16px!important;margin:0 0 14px!important;color:#1d1400;border:3px solid rgba(255,255,255,.55);cursor:default}
+.pc.b{background:linear-gradient(150deg,#f0b985,#b9733d)}.pc.s{background:linear-gradient(150deg,#f4f7fa,#a9b6c2)}.pc.g{background:linear-gradient(150deg,#ffe88a,#e0ac18)}
+.pc-top{display:flex;align-items:center;gap:14px}.pc-ovr{font-size:44px;font-weight:800;line-height:1;text-align:center}.pc-ovr small{display:block;font-size:12px}
+.pc-name{font-size:19px;font-weight:800;word-break:break-word}.pc-sub{font-size:13px;font-weight:600}
+.pc-row{margin-top:12px!important}.pc-row div:first-child{display:flex;justify-content:space-between;font-weight:800;font-size:15px}
+.pc-bar{height:9px;border-radius:9px;background:rgba(0,0,0,.18);margin:4px 0!important}.pc-bar i{display:block;height:100%;border-radius:9px;background:#0d4a27}
+.pc-hint{font-size:12px}
+.pc.mini{width:100%;text-align:left;font-family:inherit;cursor:pointer;padding:12px 16px!important}
+.pc-mini{display:flex;justify-content:space-between;margin-top:8px!important;font-weight:800;font-size:13px}
+</style>
+<script>
+(function(){
+var get=function(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+var esc=function(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var days=function(a){var o={};a.forEach(function(r){if(r&&r.date)o[String(r.date).slice(0,10)]=1});return Object.keys(o).length};
+function data(){
+  var tr=get('trainings',[]),gm=get('games',[]),hb=get('habits',[]),ex=get('fp_exfull',[]),di=get('fp_diary',[]),rec=get('fp_records',[]);
+  var checks=0,streak=0;
+  (Array.isArray(hb)?hb:[]).forEach(function(h){checks+=Object.keys(h.log||{}).length;if(window.hbBest)streak=Math.max(streak,hbBest(h))});
+  var goals=tr.concat(gm).filter(function(r){return r.q?r.q.goal:(r.tasks||[]).join('')});
+  var cap=function(v){return Math.min(99,40+v)};
+  return [
+    ['⚽ Техника',cap(days(tr)*2+days(gm)+(rec.length||0)*3),'Записывай тренировки и ставь рекорды'],
+    ['💪 Физика',cap((ex.length||0)*2),'Нажимай «Комплекс выполнен» после зарядки и ОФП'],
+    ['🔥 Дисциплина',cap(checks+streak*2),'Отмечай привычки каждый день'],
+    ['🧠 Мышление',cap(days(goals)*2+days(gm)+(di.length||0)),'Ставь цели, разбирай игры, пиши в дневник']
+  ];
+}
+function card(full){
+  var p=get('fp_profile',{}),s=data(),o=Math.round(s.reduce(function(a,x){return a+x[1]},0)/s.length);
+  var tier=o>=70?['g','Золотая']:o>=55?['s','Серебряная']:['b','Бронзовая'];
+  var sub=[p.position,p.number?'№ '+p.number:'',p.club].filter(Boolean).join(' · ')||'Заполни профиль';
+  var h='<div class="pc-top"><div class="pc-ovr">'+o+'<small>рейтинг</small></div><div><div class="pc-name">'+esc(p.name||'Твоё имя')+'</div><div class="pc-sub">'+esc(sub)+'</div><div class="pc-sub">'+tier[1]+' карточка</div></div></div>';
+  if(full) h+=s.map(function(x){return '<div class="pc-row"><div><span>'+x[0]+'</span><span>'+x[1]+'</span></div><div class="pc-bar"><i style="width:'+x[1]+'%"></i></div><div class="pc-hint">'+x[2]+'</div></div>'}).join('');
+  else h+='<div class="pc-mini">'+s.map(function(x){return '<span>'+x[0].split(' ')[0]+' '+x[1]+'</span>'}).join('')+'</div>';
+  var el=document.createElement(full?'div':'button');
+  el.className='pc '+tier[0]+(full?'':' mini');el.innerHTML=h;
+  if(!full){el.type='button';el.onclick=function(){showSection('profile')}}
+  return el;
+}
+function draw(){
+  var t=document.getElementById('sec-today'),p=document.getElementById('sec-profile');
+  document.querySelectorAll('.pc').forEach(function(e){e.remove()});
+  if(p)p.insertBefore(card(true),p.firstChild);
+  if(t){var a=t.querySelector('[onclick*="goTimer(\'charge\')"]');while(a&&a.parentNode!==t)a=a.parentNode;t.insertBefore(card(false),a?a.nextSibling:t.firstChild)}
+}
+var ss=window.showSection;
+if(ss)window.showSection=function(){var r=ss.apply(this,arguments);draw();return r};
+document.addEventListener('click',function(e){if(!e.target.closest('.pc'))setTimeout(draw,200)});
+draw();
+})();
+</script>
+<!-- fp-cal: напоминания в календарь телефона -->
+<style>
+.cal{background:#13291c;border:1px solid #1f5c38;border-radius:18px;padding:16px!important;margin:0 0 14px!important;color:#e8f5ec}
+.cal summary{font-weight:800;font-size:17px;color:#00e676;cursor:pointer;min-height:32px}
+.cal label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px}.cal input{width:22px;height:22px;accent-color:#00e676}
+.cal select,.cal button{width:100%;min-height:48px;border-radius:12px;font-size:16px;font-family:inherit;margin-top:8px!important;padding:8px!important}
+.cal select{background:#0f2217;color:#fff;border:2px solid #2b6b45}.cal button{background:#ffd740;color:#1b1b00;border:0;font-weight:800}
+.cal p{font-size:13px;margin-top:10px!important}
+.cal .it{border-top:1px solid #1f5c38;padding:8px 0!important}.cal .it label{font-weight:700}
+.cal .dd{display:flex;gap:4px;margin:6px 0!important}.cal .dd button{flex:1;min-width:0;width:auto;min-height:44px;margin:0!important;padding:0!important;font-size:14px;background:#1b3a28;color:#e8f5ec;border:2px solid #2b6b45}
+.cal .dd button.on{background:#00e676;color:#06200f;border-color:#00e676}
+.cal input[type=time]{width:100%;height:44px;border-radius:12px;background:#0f2217;color:#fff;border:2px solid #2b6b45;font-size:16px;padding:6px!important}
+.cal input[type=text]{width:100%;box-sizing:border-box;height:48px;border-radius:12px;background:#0f2217;color:#fff;border:2px solid #2b6b45;font-size:16px;padding:10px!important;margin-top:8px!important}
+.cal .add,.cal .del{background:#1b3a28;color:#e8f5ec;border:2px solid #2b6b45}
+.cal .it:not(.act) .dd,.cal .it:not(.act) input[type=time]{display:none}
+</style>
+<script>
+(function(){
+var DAYS=['MO','TU','WE','TH','FR','SA','SU'], RU=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+/* id, название, время, дни (0 = понедельник) */
+var LIST=[['charge','Зарядка','07:00',[0,1,2,3,4]],['ofp','ОФП','16:00',[3]],['read','Чтение','20:30',[0,1,2,3,4,5,6]],
+  ['stretch','Растяжка','21:00',[0,1,2,3,4,5,6]],['review','Анализ игр','17:00',[5]],['bag','Собрать сумку','19:00',[0,1,3,6]],['feet','Укрепление стоп','15:00',[5]]];
+var p2=function(n){return String(n).padStart(2,'0')};
+function load(){
+  var saved={};try{saved=JSON.parse(localStorage.getItem('fp_cal'))||{}}catch(e){}
+  return LIST.map(function(x){var v=saved[x[0]]||{};return{id:x[0],name:x[1],time:v.time||x[2],days:(v.days||x[3]).slice(),on:v.on!==false}}).concat(saved.custom||[]);
+}
+function store(items){var o={custom:[]};items.forEach(function(i){if(i.own)o.custom.push(i);else o[i.id]={time:i.time,days:i.days,on:i.on}});try{localStorage.setItem('fp_cal',JSON.stringify(o))}catch(e){}}
+var fmt=function(d){return d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(d.getHours())+p2(d.getMinutes())+'00'};
+function txt(x){return String(x).replace(/\\/g,'\\\\').replace(/[\r\n]+/g,' ').replace(/([,;])/g,'\\$1')}
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ics(items){
+  var now=new Date(), until=new Date(now.getFullYear(),now.getMonth(),now.getDate()+91,23,59);
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Football PRO//RU','CALSCALE:GREGORIAN'];
+  items.forEach(function(it){
+    var t=it.time.split(':'), start;
+    for(var i=0;i<8;i++){
+      start=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,+t[0],+t[1]);
+      if(it.days.indexOf((start.getDay()+6)%7)>-1&&start>now)break;
+    }
+    L.push('BEGIN:VEVENT','UID:fp-'+it.id+'@footballpro','DTSTAMP:'+now.toISOString().replace(/[-:]|\.\d{3}/g,''),
+      'DTSTART:'+fmt(start),'DTEND:'+fmt(new Date(start.getTime()+15*60000)),
+      'RRULE:FREQ=WEEKLY;BYDAY='+it.days.slice().sort().map(function(d){return DAYS[d]}).join(',')+';UNTIL='+fmt(until),
+      'SUMMARY:⚽ '+txt(it.name),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt(it.name),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  });
+  L.push('END:VCALENDAR');return L.join('\r\n')+'\r\n';
+}
+var sec=document.getElementById('sec-plan'); if(!sec)return;
+var box=document.createElement('details');box.className='cal';sec.insertBefore(box,sec.firstChild);
+var items=load();
+box.innerHTML='<summary>🔔 Напоминания в календарь</summary><p>Отметь занятия, выбери дни и время.</p><div class="list"></div><div class="new"><input type="text" maxlength="40" placeholder="Своё напоминание, например «Бассейн»" aria-label="Название своего напоминания"><button type="button" class="add">＋ Добавить своё</button></div><button type="button" class="go">📅 Добавить в календарь</button><p class="m" role="status">Попроси родителей помочь: открой скачанный файл и нажми «Добавить».</p>';
+function draw(){box.querySelector('.list').innerHTML=items.map(function(it,n){
+  return '<div class="it'+(it.on?' act':'')+'" data-n="'+n+'"><label><input type="checkbox"'+(it.on?' checked':'')+'>'+esc(it.name)+'</label><div class="dd">'+
+    RU.map(function(r,d){var on=it.days.indexOf(d)>-1;return '<button type="button" data-d="'+d+'" aria-pressed="'+on+'"'+(on?' class="on"':'')+'>'+r+'</button>'}).join('')+
+    '</div><input type="time" aria-label="Время: '+esc(it.name)+'" value="'+esc(it.time)+'">'+(it.own?'<button type="button" class="del">🗑 Удалить</button>':'')+'</div>';
+}).join('')}
+draw();
+box.onchange=function(e){
+  var row=e.target.closest('.it'); if(!row)return; var it=items[row.dataset.n];
+  if(e.target.type==='checkbox'){it.on=e.target.checked;row.classList.toggle('act',it.on)}else if(e.target.value)it.time=e.target.value;
+  store(items);
+};
+box.onclick=function(e){
+  var b=e.target.closest('button'); if(!b)return;
+  if(b.dataset.d){var it=items[b.closest('.it').dataset.n], d=+b.dataset.d, i=it.days.indexOf(d);
+    i<0?it.days.push(d):it.days.splice(i,1); b.classList.toggle('on',i<0); b.setAttribute('aria-pressed',i<0); store(items); return}
+  if(b.classList.contains('del')){items.splice(+b.closest('.it').dataset.n,1);store(items);draw();return}
+  if(b.classList.contains('add')){var inp=box.querySelector('.new input'), name=inp.value.trim();
+    if(!name){inp.focus();return}
+    items.push({id:'own'+Date.now(),name:name,time:'18:00',days:[],on:true,own:true});store(items);draw();inp.value='';
+    box.querySelector('.m').textContent='Теперь выбери дни и время для «'+name+'».';box.querySelector('.list').lastChild.scrollIntoView({block:'center'});return}
+  var msg=box.querySelector('.m'), sel=items.filter(function(x){return x.on});
+  if(!sel.length){msg.textContent='⚠️ Отметь хотя бы одно занятие.';return}
+  var empty=sel.filter(function(x){return !x.days.length});
+  if(empty.length){msg.textContent='⚠️ Выбери дни: '+empty.map(function(x){return x.name}).join(', ');return}
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics(sel)],{type:'text/calendar;charset=utf-8'}));
+  a.download='football-pro.ics';document.body.appendChild(a);a.click();a.remove();
+  msg.textContent='✅ Файл football-pro.ics скачан. Открой его и нажми «Добавить».';
+};
+})();
+</script>
 </body>
 </html>
