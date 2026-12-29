@@ -10944,6 +10944,26 @@ function switchDashSource() {
   }
 })();
 </script>
+<!-- fp-pos: действия по позиции -->
+<script>
+window.FPA=(function(){
+var L={goals:'⚽ Забил',pass:'🅰️ Голевые пасы',tackle:'🛡️ Отобрал мяч',shots:'🎯 Удары в створ',saves:'🧤 Отражённые удары',inter:'✋ Перехваты',tackles:'🛡️ Отборы',first:'➡️ Точный первый пас'};
+var prof=function(){try{return JSON.parse(localStorage.getItem('fp_profile')||'{}')}catch(e){return{}}};
+function keys(text,quick){
+  var t=String(text||'').toLowerCase(), p=/врат|полузащит|защит|напад/.test(t)?t:String(prof().position||'').toLowerCase();
+  if(p.indexOf('врат')>-1)return['shots','saves','first'];
+  if(p.indexOf('защит')>-1&&p.indexOf('полузащит')<0)return['goals','inter','tackles','first'];
+  return quick?['goals','pass','tackle']:['goals','pass'];
+}
+/* какие действия есть в записи игры: [] если не считались */
+function of(r){
+  var d=r.q||r, k=d.keys||(r.q?['goals','pass','tackle']:r.goals!==undefined?['goals','pass']:[]);
+  return k.map(function(x){return{key:x,label:L[x],val:+d[x]||0}});
+}
+function rows(keys,attr){return keys.map(function(k){return '<div class="n"><span>'+L[k]+'</span><span><button type="button" '+attr+'="'+k+'" data-d="-1" aria-label="Меньше: '+L[k]+'">−</button><b data-c="'+k+'">0</b><button type="button" '+attr+'="'+k+'" data-d="1" aria-label="Больше: '+L[k]+'">+</button></span></div>'}).join('')}
+return{L:L,keys:keys,of:of,rows:rows,text:function(r){return of(r).map(function(a){return a.label.replace(/^\S+ /,'')+': '+a.val}).join(', ')}};
+})();
+</script>
 <!-- fp-quick: заполнение по возрасту -->
 <style>
 .section.qk-on>:not(.qk):not(.qk-keep){display:none!important}
@@ -10994,7 +11014,7 @@ function build(kind){
     h='<h3>'+title+'</h3><div class="r">'+[[3,'😟','трудно'],[7,'🙂','хорошо'],[10,'🤩','супер']].map(function(m){return '<button type="button" class="face" data-m="'+m[0]+'">'+m[1]+'<small>'+m[2]+'</small></button>'}).join('')+'</div>';
     if(mid) h+='<h4>Какая была цель?</h4>'+chips('goal',GOAL);
     if(kind==='g'){
-      h+=counter('goals','⚽ Забил')+counter('pass','🅰️ Голевые пасы')+counter('tackle','🛡️ Отобрал мяч');
+      h+=FPA.rows(FPA.keys('',true),'data-n');
       if(mid) h+='<h4>Сколько минут играл?</h4><input type="number" inputmode="numeric" min="0" max="120" data-min>';
     }
     h+='<h4>Что получилось?</h4>'+skills('got',GOT)+'<h4>Что потренируем?</h4>'+skills('imp',IMP);
@@ -11019,7 +11039,7 @@ function build(kind){
     if(d.age){var p=prof();p.age=d.age;localStorage.setItem('fp_profile',JSON.stringify(p));if($('pAge'))$('pAge').value=d.age;full={};build('t');build('g');return}
     if(d.mode){if(d.mode==='0'&&window.cancelEdit&&$(kind==='t'?'cancelEditBtn':'cancelGameEditBtn').style.display!=='none')cancelEdit();full[kind]=d.mode==='1';build(kind);return}
     if(d.m){S.mood=+d.m;box.querySelectorAll('[data-m]').forEach(function(x){x.classList.toggle('on',x===b)});return}
-    if(d.n){S[d.n]=Math.max(0,Math.min(20,S[d.n]+ +d.d));box.querySelector('[data-c="'+d.n+'"]').textContent=S[d.n];return}
+    if(d.n){S[d.n]=Math.max(0,Math.min(99,(S[d.n]||0)+ +d.d));box.querySelector('[data-c="'+d.n+'"]').textContent=S[d.n];return}
     if(d.v){var g=b.closest('[data-g]').dataset.g;
       if(g==='goal'){S.goal=[d.v];b.parentNode.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)})}
       else{b.classList.toggle('on');var i=S[g].indexOf(d.v);i<0?S[g].push(d.v):S[g].splice(i,1)}
@@ -11046,14 +11066,14 @@ function save(kind,box,S,age){
   }else{
     gamePage=1;resetGameForm();
     $('gameTask1').value=goal;$('gameMinutes').value=min;
-    $('gameSuccess').value=got+'. Голы: '+S.goals+', голевые пасы: '+S.pass+', отборы: '+S.tackle;
+    var kk=FPA.keys('',true);$('gameSuccess').value=got+'. '+FPA.text({q:Object.assign({keys:kk},S,{got:''})});
     $('gameImprove').value=imp;
     ['preNerves','gameEnjoy','gameTotal'].forEach(function(k){setRating(k,S.mood)});
     saveGame();
   }
   if(count()>before){
     var list=kind==='t'?trainings:games, r=list[list.length-1];
-    mark(kind,r,{age:age,mood:S.mood,goal:S.goal[0]||'',got:got,imp:S.imp.join(', '),txt:txt,min:min,goals:S.goals,pass:S.pass,tackle:S.tackle});
+    mark(kind,r,{age:age,mood:S.mood,goal:S.goal[0]||'',got:got,imp:S.imp.join(', '),txt:txt,min:min,goals:S.goals,pass:S.pass,tackle:S.tackle,shots:S.shots,saves:S.saves,inter:S.inter,tackles:S.tackles,first:S.first,keys:kind==='g'?FPA.keys('',true):undefined});
     localStorage.setItem(key,JSON.stringify(list));renderHistory();
   }
   }catch(e){console.error(e)}
@@ -11084,7 +11104,7 @@ function sect(h,v){return v?'<div class="view-section"><h4>'+h+'</h4><p>'+esc(v)
   if(k==='t')fill(r);
   f.call(this,r.id);
   var q=r.q, h=sect('Дата',new Date(r.date).toLocaleDateString('ru-RU'))+sect('Настроение',FACE[q.mood]);
-  if(k==='g')h+=sect('Моя игра','Голы: '+(q.goals||0)+', голевые пасы: '+(q.pass||0)+', отборы: '+(q.tackle||0))+sect('Минуты',q.min);
+  if(k==='g')h+=sect('Моя игра',FPA.text(r))+sect('Минуты',q.min);
   h+=sect('Цель',q.goal)+sect('Что получилось',q.got)+sect('Что потренируем',q.imp)+sect('Своими словами',q.txt);
   $('viewModalBody').innerHTML=h;
 }});
@@ -11094,7 +11114,7 @@ function fill(r){r.skills=[];setTimeout(function(){delete r.skills})}
   (a[3]==='t'?trainings:games).forEach(function(r){if(!r.q)return;
     var b=$(a[1]).querySelector('[onclick="'+a[2]+'('+r.id+')"]'); if(!b)return;
     var st=b.closest('.history-item').querySelector('.history-stats'); var dt=b.closest('.history-item').querySelector('.history-title'); if(dt&&a[3]==='g')dt.textContent='Игра'+(r.q.min?' | '+r.q.min+' мин':'');
-    if(st)st.innerHTML='<span>'+FACE[r.q.mood]+'</span>'+(a[3]==='g'?'<span>⚽ '+(r.q.goals||0)+'</span>':'');
+    if(st)st.innerHTML='<span>'+FACE[r.q.mood]+'</span>'+(a[3]==='g'?FPA.of(r).slice(0,2).map(function(x){return '<span>'+x.label.split(' ')[0]+' '+x.val+'</span>'}).join(''):'');
   });
 }});
 function repair(){
@@ -11301,6 +11321,7 @@ body.fp-adding #bottomNav{z-index:5001}
 .dv-c{background:#13291c;border:1px solid #1f5c38;border-radius:18px;padding:16px!important;margin:0 0 14px!important;color:#e8f5ec}
 .dv-c h3{font-size:17px;color:#00e676;margin:0 0 10px!important}
 .dv-big{display:flex;gap:8px;text-align:center}.dv-big div{flex:1;background:#1b3a28;border-radius:14px;padding:10px 4px!important;font-size:13px}.dv-big b{display:block;font-size:30px}
+.dv-acts .dv-big{flex-wrap:wrap}.dv-acts .dv-big div{min-width:28%}
 .dv-faces{display:flex;flex-wrap:wrap;gap:6px;font-size:28px}
 .dv-sub{font-weight:800;font-size:14px;margin:12px 0 6px!important}.dv-note{font-size:13px;opacity:.8;margin:4px 0!important}.dv-one{font-size:30px}
 .dv-faces{max-height:120px;overflow-y:auto}
@@ -11342,11 +11363,11 @@ function draw(){
   if(!all.length) h+=card('Пока пусто','Запиши первую тренировку или игру, и здесь появится твой прогресс.');
   else h+=card('😊 Настроение',moods('🏆 Игры',gm,'Последняя игра')+moods('⚽ Тренировки',tr,'Последняя тренировка'));
   var last=gm.slice().sort(byDate).pop(), day=last?new Date(last.date).toLocaleDateString('ru-RU'):'';
-  var cg=gm.filter(function(r){return r.q||r.goals!==undefined}).sort(byDate);
+  var cg=gm.filter(function(r){return FPA.of(r).length}).sort(byDate);
   if(cg.length){
-    var total=function(a,k){return a.reduce(function(n,r){return n+(+(r.q||r)[k]||0)},0)};
-    var acts=function(a){var list=[['⚽ голы',total(a,'goals')],['🅰️ пасы',total(a,'pass')]];if(a.some(function(r){return r.q}))list.push(['🛡️ отборы',total(a,'tackle')]);return big(list)};
-    h+=card('🥅 Мои действия в играх',sub('Последняя игра, '+day)+(cg.indexOf(last)>-1?acts([last]):'<p class="dv-note">В этой записи голы и пасы не считались.</p>')+sub('За всё время (игр со счётчиками: '+cg.length+')')+acts(cg));
+    var acts=function(a){var t={};a.forEach(function(r){FPA.of(r).forEach(function(x){t[x.key]=(t[x.key]||0)+x.val})});
+      return '<div class="dv-acts">'+big(Object.keys(t).map(function(k){return [FPA.L[k],t[k]]}))+'</div>'};
+    h+=card('🥅 Мои действия в играх',sub('Последняя игра, '+day)+(cg.indexOf(last)>-1?acts([last]):'<p class="dv-note">В этой записи действия не считались.</p>')+sub('За всё время (игр со счётчиками: '+cg.length+')')+acts(cg));
   }
   if(age!=='13-15'&&quick.length) h+=card('💚 Что получается',top(quick,'got'))+card('🎯 Что тренируем',top(quick,'imp'));
   if(age!=='7-9'){
@@ -11378,37 +11399,41 @@ window.openNF=function(n){
 tab('p');
 })();
 </script>
-<!-- fp-counters: голы и пасы в полной форме игры -->
+<!-- fp-counters: действия в полной форме игры -->
 <script>
 (function(){
 var btn=document.getElementById('saveGameBtn'); if(!btn)return;
-var v={goals:0,pass:0}, box=document.createElement('div');
-box.className='qk fp-cnt';
-box.innerHTML='<h3>🥅 Мои действия</h3>'+[['goals','⚽ Забил'],['pass','🅰️ Голевые пасы']].map(function(x){return '<div class="n"><span>'+x[1]+'</span><span><button type="button" data-k="'+x[0]+'" data-d="-1" aria-label="Меньше: '+x[1]+'">−</button><b data-c="'+x[0]+'">0</b><button type="button" data-k="'+x[0]+'" data-d="1" aria-label="Больше: '+x[1]+'">+</button></span></div>'}).join('');
-btn.parentNode.insertBefore(box,btn);
+var v={}, fixed=null, shown='', box=document.createElement('div');
+box.className='qk fp-cnt'; btn.parentNode.insertBefore(box,btn);
 var older=function(){try{return JSON.parse(localStorage.getItem('fp_profile')||'{}').age==='13-15'}catch(e){return false}};
-function sync(){box.style.display=older()?'':'none'}
-function show(g,p){sync();v.goals=+g||0;v.pass=+p||0;['goals','pass'].forEach(function(k){box.querySelector('[data-c="'+k+'"]').textContent=v[k]})}
-box.onclick=function(e){var b=e.target.closest('button');if(!b)return;v[b.dataset.k]=Math.max(0,Math.min(20,v[b.dataset.k]+ +b.dataset.d));show(v.goals,v.pass)};
+var pos=function(){var e=document.getElementById('gamePosition');return e?e.value:''};
+var cur=function(){return fixed||FPA.keys(pos(),false)};
+function sync(){
+  box.style.display=older()?'':'none';
+  var k=cur(); if(k.join()!==shown){shown=k.join();box.innerHTML='<h3>🥅 Мои действия</h3>'+FPA.rows(k,'data-k')}
+  k.forEach(function(x){box.querySelector('[data-c="'+x+'"]').textContent=v[x]||0});
+}
+box.onclick=function(e){var b=e.target.closest('button');if(!b)return;var k=b.dataset.k;v[k]=Math.max(0,Math.min(99,(v[k]||0)+ +b.dataset.d));sync()};
+document.addEventListener('input',function(e){if(e.target.id==='gamePosition'){fixed=null;sync()}});
 var wrap=function(n,fn){var f=window[n];if(f)window[n]=fn(f)};
-wrap('resetGameForm',function(f){return function(){var r=f.apply(this,arguments);show(0,0);return r}});
+wrap('resetGameForm',function(f){return function(){var res=f.apply(this,arguments);v={};fixed=null;sync();return res}});
 wrap('saveGame',function(f){return function(){
-  var old=games.slice(), g=v.goals, p=v.pass, res=f.apply(this,arguments);
+  var old=games.slice(), keys=cur().slice(), vals=Object.assign({},v), res=f.apply(this,arguments);
   var r=games.filter(function(x){return old.indexOf(x)<0})[0];
-  if(r&&(older()||g||p)){r.goals=g;r.pass=p;localStorage.setItem('games',JSON.stringify(games));renderHistory()}
+  if(r&&(older()||keys.some(function(k){return vals[k]}))){r.keys=keys;keys.forEach(function(k){r[k]=vals[k]||0});localStorage.setItem('games',JSON.stringify(games));renderHistory()}
   return res}});
 wrap('editGame',function(f){return function(id){
   var res=f.apply(this,arguments), r=games.find(function(x){return x.id===id});
-  if(r){var s=r.q||r;show(s.goals,s.pass)} return res}});
+  if(r){var a=FPA.of(r);v={};a.forEach(function(x){v[x.key]=x.val});fixed=a.length?a.map(function(x){return x.key}):null;sync()} return res}});
 wrap('viewGame',function(f){return function(id){
   var res=f.apply(this,arguments), r=games.find(function(x){return x.id===id});
-  if(r&&!r.q&&r.goals!==undefined)document.getElementById('viewModalBody').insertAdjacentHTML('beforeend','<div class="view-section"><h4>Мои действия</h4><p>Голы: '+(+r.goals)+', голевые пасы: '+(+r.pass)+'</p></div>');
+  if(r&&!r.q&&FPA.of(r).length)document.getElementById('viewModalBody').insertAdjacentHTML('beforeend','<div class="view-section"><h4>Мои действия</h4><p>'+FPA.text(r)+'</p></div>');
   return res}});
 wrap('renderGamesHistory',function(f){return function(){
   var res=f.apply(this,arguments);
-  games.forEach(function(r){if(r.q||r.goals===undefined)return;
+  games.forEach(function(r){if(r.q||!FPA.of(r).length)return;
     var b=document.querySelector('#gamesHistory [onclick="viewGame('+r.id+')"]'), s=b&&b.closest('.history-item').querySelector('.history-stats');
-    if(s)s.insertAdjacentHTML('beforeend','<span>⚽ '+(+r.goals)+'</span>')});
+    if(s)s.insertAdjacentHTML('beforeend',FPA.of(r).slice(0,2).map(function(x){return '<span>'+x.label.split(' ')[0]+' '+x.val+'</span>'}).join(''))});
   return res}});
 ['openNF','showSection'].forEach(function(n){wrap(n,function(f){return function(){var res=f.apply(this,arguments);sync();return res}})});
 document.addEventListener('click',function(){setTimeout(sync,0)});
