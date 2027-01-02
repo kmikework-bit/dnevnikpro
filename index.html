@@ -2895,6 +2895,65 @@ body{background:linear-gradient(rgba(10,31,18,.55),rgba(10,31,18,.55)),url(data:
 #sec-dashboard .round-btn-dash{padding:4px 7px;font-size:.68rem}
 }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+/* ===== Football PRO: Google Analytics 4 + измерение «переход по ссылке → установка» =====
+   Ссылки: https://kmikework-bit.github.io/dnevnikpro/?utm_source=instagram
+           ...?utm_source=instagram&utm_campaign=reels_nov   (кампания — по желанию)
+   GA4 сам читает utm_* из ссылки (отчёт «Привлечение трафика»), а события
+   fp_landing (переход) и fp_install (установка) несут метку источника в параметре fp_source. */
+(function(){
+  var GA_ID = 'G-E1VBV16H4F';                         // ← ВПИШИТЕ ID ПОТОКА GA4, например 'G-ABCDE12345'
+  var K_UTM = 'fp_utm', K_INST = 'fp_installed';
+
+  function get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function clean(v){ return String(v||'').toLowerCase().replace(/[^a-z0-9_\-]/g,'').slice(0,32); }
+
+  // 1) Google Analytics 4 (без рекламных сигналов и персонализации — приложение детское)
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  if (GA_ID){
+    gtag('js', new Date());
+    gtag('config', GA_ID, { allow_google_signals:false, allow_ad_personalization_signals:false });
+    var g = document.createElement('script');
+    g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
+    document.head.appendChild(g);
+  }
+
+  // 2) Источник: запоминаем первую метку (first-touch), дальше используем её
+  var q = new URLSearchParams(location.search);
+  var src = clean(q.get('utm_source')), cmp = clean(q.get('utm_campaign'));
+  var saved = null; try{ saved = JSON.parse(get(K_UTM) || 'null'); }catch(e){}
+  if (src && !saved){ saved = {s:src, c:cmp, t:Date.now()}; set(K_UTM, JSON.stringify(saved)); }
+  var label = saved ? (saved.s + (saved.c ? '-' + saved.c : '')) : 'direct';
+
+  function track(name, extra){
+    var p = { fp_source: label }; for (var k in (extra||{})) p[k] = extra[k];
+    if (!GA_ID){ try{ console.info('[FP track]', name, p); }catch(e){} return; }
+    try{ gtag('event', name, p); }catch(e){}
+  }
+  window.fpTrack = track;
+
+  // 3) «Клик»: один раз за сессию, если пришли по ссылке с utm_source
+  try{
+    if (src && !sessionStorage.getItem('fp_landed')){ sessionStorage.setItem('fp_landed','1'); track('fp_landing'); }
+  }catch(e){}
+
+  // 4) «Установка»: один раз на устройство
+  function markInstall(how){
+    if (get(K_INST)) return;
+    set(K_INST, how + ':' + Date.now());
+    track('fp_install', { method: how });
+  }
+  window.addEventListener('appinstalled', function(){ markInstall('appinstalled'); });   // Android / ПК
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (standalone) markInstall('standalone');                                              // iOS и запасной вариант
+})();
+</script>
 </head>
 <body>
 <div class="bg-pattern"></div>
@@ -8266,7 +8325,7 @@ kc.innerHTML='<div class="card-title">🔑 PIN для взрослых</div><div
 $('sec-profile').appendChild(pc);$('sec-profile').appendChild(dc);$('sec-profile').appendChild(kc);
 window.fpPinInfo=function(){const el=$('pinInfo');if(!el)return;const has=!!localStorage.getItem('fp_pin');el.textContent=has?'✅ PIN задан':'PIN не задан';el.style.color=has?'#69f0ae':'#ffd54f';};
 // ===== Единый блок «Данные»: копия, загрузка, очистка =====
-const FPSKIP=['fp_bkshown','fp_lastbackup'];
+const FPSKIP=['fp_bkshown','fp_lastbackup','fp_utm','fp_installed'];
 const fpDate=()=>new Date().toISOString().slice(0,10);
 function fpSnap(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!FPSKIP.includes(k))o[k]=localStorage.getItem(k);}return o;}
 function fpDl(name,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
